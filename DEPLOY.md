@@ -10,7 +10,7 @@ check each service's current limits when you sign up. Nothing secret goes in git
 ```
 
 ## 1. Database (Neon), 5 minutes
-1. Sign up at neon.tech and create a project (pick the region closest to your users and to Render).
+1. Sign up at neon.tech and create a project (for Pakistan pick **AWS Asia Pacific 1, Singapore**, and keep Render in the same region: Singapore).
 2. Copy the **connection string**. It looks like `postgres://user:pass@ep-xxxx.neon.tech/neondb?sslmode=require`.
    Keep `sslmode=require` at the end. Tables are created by the API itself the first time it starts.
 

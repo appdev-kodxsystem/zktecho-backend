@@ -4,6 +4,8 @@ services:
     name: zkteco-attendance-api
     runtime: node
     plan: free
+    # Closest to Pakistan. Keep it in the same region as the Neon database (AWS Asia Pacific 1, Singapore).
+    region: singapore
     # Dev dependencies are needed to compile the TypeScript.
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start

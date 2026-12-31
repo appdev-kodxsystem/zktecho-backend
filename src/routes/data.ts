@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { pool } from '../db.js'
 import { addMonths, monthOf, nowLocal } from '../lib/time.js'
-import { loadEmployees } from '../services/employees.js'
+import { loadEmployees, purgeRemovedPeople } from '../services/employees.js'
 import { getSettings, withoutDevice } from '../services/settings.js'
 import { me, orgOf } from '../middleware/auth.js'
 import { businessesOf } from '../services/organizations.js'
@@ -16,6 +16,7 @@ const MAX_MONTHS = 12
  * Late days, pay and slips are worked out in the browser from this, so they always match what is shown.
  */
 data.get('/', async (req, res) => {
+  void purgeRemovedPeople().catch(() => {}) // on hosting without timers, the 30-day clean-up runs here (at most hourly)
   const user = me(req)
   const orgId = orgOf(req)
   const own = user.role === 'employee' ? (user.employeeId ?? '') : null

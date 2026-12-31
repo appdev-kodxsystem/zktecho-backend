@@ -42,3 +42,36 @@ export async function loadEmployees(orgId: number, db: Db = pool, onlyId?: strin
 export async function loadEmployee(orgId: number, id: string, db: Db = pool) {
   return (await loadEmployees(orgId, db, id))[0] ?? null
 }
+
+/**
+ * Deletes removed people for good: their details, shifts, leaves, scans and login account.
+ * Only people who are already removed can be deleted; `ids` limits it to some of them.
+ */
+export async function deleteForever(db: Db, orgId: number | null, ids: string[] | null, olderThanDays: number | null): Promise<number> {
+  const found = await db.query<{ org_id: number; id: string }>(
+    `SELECT org_id, id FROM employees
+     WHERE removed_last_day IS NOT NULL
+       AND ($1::int IS NULL OR org_id = $1)
+       AND ($2::text[] IS NULL OR id = ANY($2))
+       AND ($3::int IS NULL OR removed_at < now() - ($3 || ' days')::interval)`,
+    [orgId, ids, olderThanDays],
+  )
+  for (const e of found.rows) {
+    await db.query('DELETE FROM users WHERE org_id = $1 AND employee_id = $2', [e.org_id, e.id]) // its sign-in tokens go with it
+    await db.query('DELETE FROM device_logs WHERE org_id = $1 AND device_user_id = $2', [e.org_id, e.id])
+    await db.query('DELETE FROM employees WHERE org_id = $1 AND id = $2', [e.org_id, e.id]) // shifts, leaves, punches cascade
+  }
+  return found.rows.length
+}
+
+export const REMOVED_KEPT_DAYS = 30
+
+/** Runs the 30-day clean-up at most once an hour per running copy of the server. */
+let lastPurge = 0
+export async function purgeRemovedPeople(force = false) {
+  if (!force && Date.now() - lastPurge < 3600_000) return 0
+  lastPurge = Date.now()
+  const n = await deleteForever(pool, null, null, REMOVED_KEPT_DAYS)
+  if (n) console.log(`Deleted ${n} people who were removed more than ${REMOVED_KEPT_DAYS} days ago.`)
+  return n
+}

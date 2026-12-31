@@ -110,3 +110,36 @@ describe('plain error messages', () => {
     expect(empty.body.error).toBe('The current password is too short or empty. Please fill it in.')
   })
 })
+
+describe('forgotten password by email', () => {
+  it('mails a one-time link that sets a new password, and treats unknown addresses the same', async () => {
+    const { outbox } = await import('../src/services/mail.js')
+    outbox.length = 0
+    await setupSuperadmin('boss@example.com')
+    expect((await api().post('/api/auth/forgot-password').send({ email: 'nobody@example.com' })).body).toEqual({ ok: true })
+    expect(outbox).toHaveLength(0)
+    expect((await api().post('/api/auth/forgot-password').send({ email: 'boss@example.com' })).body).toEqual({ ok: true })
+    expect(outbox).toHaveLength(1)
+    const token = /token=([\w-]+)/.exec(outbox[0].text)![1]
+    expect((await api().post('/api/auth/reset-password').send({ token, password: 'short' })).status).toBe(400)
+    expect((await api().post('/api/auth/reset-password').send({ token, password: 'Brandnew1x' })).status).toBe(200)
+    expect((await api().post('/api/auth/login').send({ email: 'boss@example.com', password: PASSWORD })).status).toBe(401)
+    expect((await api().post('/api/auth/login').send({ email: 'boss@example.com', password: 'Brandnew1x' })).status).toBe(200)
+    const again = await api().post('/api/auth/reset-password').send({ token, password: 'Another1xx' })
+    expect(again.status).toBe(400)
+    expect(again.body.error).toMatch(/not valid any more/)
+  })
+  it('refuses an expired link and signs out other devices on reset', async () => {
+    const { outbox } = await import('../src/services/mail.js')
+    outbox.length = 0
+    const boss = await setupSuperadmin('boss@example.com')
+    await api().post('/api/auth/forgot-password').send({ email: 'boss@example.com' })
+    const token = /token=([\w-]+)/.exec(outbox[0].text)![1]
+    await pool.query("UPDATE password_resets SET expires_at = now() - interval '1 minute'")
+    expect((await api().post('/api/auth/reset-password').send({ token, password: 'Brandnew1x' })).status).toBe(400)
+    await api().post('/api/auth/forgot-password').send({ email: 'boss@example.com' })
+    const fresh = /token=([\w-]+)/.exec(outbox[1].text)![1]
+    await api().post('/api/auth/reset-password').send({ token: fresh, password: 'Brandnew1x' }).expect(200)
+    expect((await api().post('/api/auth/refresh').send({ refreshToken: boss.refreshToken })).status).toBe(401)
+  })
+})

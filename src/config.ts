@@ -16,6 +16,14 @@ export const config = {
   /** Turned off in tests. */
   rateLimit: env.RATE_LIMIT !== 'off',
   isProduction: env.NODE_ENV === 'production',
+  /** Where the website lives, for links in emails. Defaults to the first FRONTEND_ORIGIN. */
+  appUrl: (env.APP_URL ?? (env.FRONTEND_ORIGIN ?? 'http://localhost:5173').split(',')[0]).trim().replace(/\/+$/, ''),
+  /** Email sending (any SMTP server, e.g. Gmail with an app password). Without it, reset links are only written to the server log. */
+  smtp: env.SMTP_HOST
+    ? { host: env.SMTP_HOST, port: Number(env.SMTP_PORT ?? 587), user: env.SMTP_USER ?? '', pass: env.SMTP_PASS ?? '' }
+    : null,
+  mailFrom: env.MAIL_FROM ?? env.SMTP_USER ?? 'no-reply@localhost',
+  resetLinkMinutes: 60,
 }
 
 /** Punch times and "today" are read in the restaurant's zone, whatever zone the server runs in. */

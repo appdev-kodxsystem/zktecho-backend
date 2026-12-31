@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { pool } from '../src/db.js'
+import { purgeRemovedPeople } from '../src/services/employees.js'
 import { addDays, nowLocal } from '../src/lib/time.js'
 import { api, bearer, fullEmployee, makeUser, resetDb, setupSuperadmin } from './helpers.js'
 
@@ -88,6 +89,27 @@ describe('employees', () => {
     const back = await api().post('/api/employees/7/restore').set(t)
     expect(back.body.employee.removed).toBeUndefined()
     expect((await api().post('/api/employees/7/restore').set(t)).status).toBe(409)
+  })
+  it('deletes a removed person for good, with their login and records, and refuses anyone not removed', async () => {
+    const { boss, t } = await world()
+    await makeUser(boss.accessToken, { name: 'Bilal', email: 'bilal@example.com', role: 'employee', employeeId: '7' })
+    expect((await api().delete('/api/employees/7').set(t)).status).toBe(409) // not removed yet
+    await api().post('/api/employees/7/remove').set(t).send({ lastDay: addDays(today(), -2) }).expect(200)
+    await api().delete('/api/employees/7').set(t).expect(200)
+    expect((await api().delete('/api/employees/7').set(t)).status).toBe(404)
+    const left = (n: string) => pool.query(n)
+    expect((await left("SELECT 1 FROM employees WHERE id = '7'")).rowCount).toBe(0)
+    expect((await left("SELECT 1 FROM punches WHERE employee_id = '7'")).rowCount).toBe(0)
+    expect((await left("SELECT 1 FROM users WHERE email = 'bilal@example.com'")).rowCount).toBe(0)
+    expect((await left("SELECT 1 FROM employees WHERE id = '8'")).rowCount).toBe(1) // others untouched
+  })
+  it('clears people removed more than 30 days ago and keeps newer ones', async () => {
+    const { t } = await world()
+    for (const id of ['7', '8']) await api().post(`/api/employees/${id}/remove`).set(t).send({ lastDay: addDays(today(), -2) }).expect(200)
+    await pool.query("UPDATE employees SET removed_at = now() - interval '31 days' WHERE id = '7'")
+    await pool.query("UPDATE employees SET removed_at = now() - interval '29 days' WHERE id = '8'")
+    expect(await purgeRemovedPeople(true)).toBe(1)
+    expect((await pool.query('SELECT id FROM employees ORDER BY id')).rows.map((r) => r.id)).toEqual(['8'])
   })
   it('marks and cancels paid leave', async () => {
     const { t } = await world()

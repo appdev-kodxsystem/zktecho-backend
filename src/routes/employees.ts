@@ -5,7 +5,7 @@ import { badRequest, conflict, notFound } from '../lib/errors.js'
 import { addDays, isRealDate, nowLocal } from '../lib/time.js'
 import { me, orgOf, staffOnly } from '../middleware/auth.js'
 import { rebuildEmployee } from '../services/device.js'
-import { loadEmployee } from '../services/employees.js'
+import { deleteForever, loadEmployee } from '../services/employees.js'
 import { revokeAllRefreshTokens } from '../services/tokens.js'
 import type { StaffRole } from '../types.js'
 
@@ -111,6 +111,15 @@ employees.post('/:id/restore', async (req, res) => {
     [orgId, id],
   )
   res.json({ employee: await loadEmployee(orgOf(req), id) })
+})
+
+employees.delete('/:id', async (req, res) => {
+  const id = String(req.params.id)
+  const orgId = orgOf(req)
+  const e = await mustExist(orgId, id)
+  if (!e.removed) throw conflict('Remove this person first. Only removed people can be deleted for good.')
+  await transaction(async (db) => void (await deleteForever(db, orgId, [id], null)))
+  res.json({ ok: true })
 })
 
 const leaveBody = z.object({ reason: z.string().trim().max(120).default('') })

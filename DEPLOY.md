@@ -72,3 +72,12 @@ It saves a dated `.sql` file in `backups/` and keeps the newest twelve. To resto
 ## Moving off the free plans later
 Nothing in the code changes. In Render pick a paid instance (it stops sleeping). In Neon move to a plan with backups, or point
 `DATABASE_URL` at any other Postgres 15+ database.
+
+## Alternative: run the API on Vercel (free, no card)
+
+Branch `vercel-demo` runs the whole API as one Vercel function (`api/index.js`, built from `dist/`). Good for a demo.
+1. Vercel → Add New → Project → import `zktecho-backend`, branch `vercel-demo`. Keep the detected settings.
+2. Environment variables: `DATABASE_URL` (Neon, pooled), `JWT_SECRET` (long random text), `FRONTEND_ORIGIN` (the frontend's address),
+   `NODE_ENV=production`, `TRUST_PROXY=true`, `APP_TIMEZONE=Asia/Karachi`, `DEVICE_SYNC_MINUTES=0`, `DB_POOL_MAX=3`.
+3. Deploy, then open `<address>/api/health`.
+The machine bridge (`bridge/`) still works: it pushes scans to this address.

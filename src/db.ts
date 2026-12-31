@@ -8,7 +8,7 @@ pg.types.setTypeParser(1114, (v) => v)
 // Counts and sums come back as bigint; they are small here.
 pg.types.setTypeParser(20, (v) => Number(v))
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 })
+export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: Number(process.env.DB_POOL_MAX ?? 10) })
 
 // A hosted database drops idle connections (Neon puts a free database to sleep). The pool opens a new one when
 // needed; without this handler the drop would crash the whole server.

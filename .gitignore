@@ -7,3 +7,5 @@ bridge/.env
 bridge/.bridge-state.json
 bridge/node_modules
 backups
+.neon
+.env.neon

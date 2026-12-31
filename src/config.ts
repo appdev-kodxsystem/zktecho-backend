@@ -22,6 +22,13 @@ export const config = {
 process.env.TZ = config.timezone
 
 export function assertConfig() {
+  if (config.isProduction) {
+    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be set in production. See DEPLOY.md.')
+    if (!process.env.FRONTEND_ORIGIN) throw new Error('FRONTEND_ORIGIN must be set in production: the address of the website, e.g. https://your-app.vercel.app')
+    if (config.frontendOrigins.includes('*')) throw new Error('FRONTEND_ORIGIN cannot be "*". List the website address.')
+    // Behind a host's proxy every visitor looks like one address, so the login limit would lock everyone out together.
+    if (!config.trustProxy) console.warn('TRUST_PROXY is not "true". Behind Render, Railway or nginx set it, or sign-in limits will count everyone as one person.')
+  }
   if (config.jwtSecret.length < 32) {
     throw new Error('JWT_SECRET must be set to at least 32 characters. See .env.example.')
   }

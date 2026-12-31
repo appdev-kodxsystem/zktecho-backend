@@ -10,6 +10,10 @@ pg.types.setTypeParser(20, (v) => Number(v))
 
 export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 })
 
+// A hosted database drops idle connections (Neon puts a free database to sleep). The pool opens a new one when
+// needed; without this handler the drop would crash the whole server.
+pool.on('error', (e) => console.warn('Database connection dropped, will reconnect:', e.message))
+
 export type Db = Pick<pg.Pool, 'query'>
 
 /** Runs `fn` in one transaction: all of it happens or none of it. */

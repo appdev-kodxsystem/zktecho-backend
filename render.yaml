@@ -1,0 +1,30 @@
+# Render Blueprint: deploys the API on the free plan. The database lives on Neon (see DEPLOY.md).
+services:
+  - type: web
+    name: zkteco-attendance-api
+    runtime: node
+    plan: free
+    # Dev dependencies are needed to compile the TypeScript.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: APP_TIMEZONE
+        value: Asia/Karachi
+      # The server cannot reach a machine on a shop's network from the cloud. Machines push through the bridge instead.
+      - key: DEVICE_SYNC_MINUTES
+        value: "0"
+      - key: JWT_SECRET
+        generateValue: true
+      # Paste these two in the Render dashboard (they differ per person, so they are not stored in git).
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false

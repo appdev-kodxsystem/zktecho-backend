@@ -14,7 +14,8 @@
     "reset-password": "tsx src/scripts/resetPassword.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed-demo": "tsx src/scripts/seedDemo.ts"
+    "seed-demo": "tsx src/scripts/seedDemo.ts",
+    "fill-demo-data": "tsx src/scripts/fillDemoData.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

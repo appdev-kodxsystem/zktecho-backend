@@ -22,7 +22,7 @@ If an owner forgets their password, reset it from the terminal:
 npm run reset-password -- you@example.com 'NewPassword1'
 ```
 
-Try it with two demo businesses (one with people and two months of punches), an owner, admins and an employee (empty database only): `npm run seed-demo`.
+Try it with two demo businesses (one with people and two months of punches), an owner, admins and an employee (empty database only): `npm run seed-demo`. To give every business that has no employees yet the same demo people and two months of scans (nothing existing is touched), run `npm run fill-demo-data`.
 
 Production: `npm run build && npm start`. Set `NODE_ENV=production`, a long random `JWT_SECRET`, `FRONTEND_ORIGIN`,
 and `TRUST_PROXY=true` behind a proxy. Serve over HTTPS. Back up the database.
